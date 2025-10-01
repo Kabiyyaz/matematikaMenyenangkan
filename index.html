@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Matematika Itu Menyenangkan</title>
+  <style>
+    :root{
+      --size:48px;
+      --gap:6px;
+    }
+    body{
+      font-family: system-ui, Arial, sans-serif;
+      background: linear-gradient(180deg,#f60c8c,#ffffff);
+      margin:0; padding:20px; color:#0b2545;
+    }
+    .wrap{ max-width:960px; margin:0 auto; }
+    header{ text-align:center; margin-bottom:14px; }
+    h1{ margin:6px 0 4px; font-size:26px; }
+    p.lead{ margin:0; color:#334155; }
+
+    .controls{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:center; margin:18px 0; }
+    .controls button{
+      background:#0f172a; color:#fff; border:0; padding:8px 12px; border-radius:8px; cursor:pointer;
+    }
+    .controls .muted{ background:#475569; }
+
+    .board-wrapper{ display:flex; gap:18px; flex-wrap:wrap; justify-content:center; align-items:flex-start; }
+    .left-panel{ flex:1 1 580px; text-align:center; }
+    .right-panel{ width:300px; }
+
+    .legend{ display:flex; gap:8px; flex-direction:column; background:#fff; padding:12px; border-radius:10px; box-shadow:0 6px 18px rgba(2,6,23,.08); }
+    .legend .row{ display:flex; gap:10px; align-items:center; font-size:14px; }
+    .swatch{ width:20px; height:20px; border-radius:5px; border:1px solid rgba(0,0,0,0.06); box-shadow:0 2px 6px rgba(2,6,23,.06); }
+
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(10, var(--size));
+      gap: var(--gap);
+      justify-content:center;
+      padding:10px;
+      background: linear-gradient(180deg, #ffffff, #f8fbff);
+      border-radius:12px;
+      box-shadow:0 6px 18px rgba(2,6,23,.06);
+      margin-bottom:12px;
+    }
+    .cell{
+      width:var(--size); height:var(--size); line-height:var(--size); text-align:center;
+      border-radius:8px; background:#fff; border:1px solid #f71174; font-weight:600; cursor:pointer;
+      user-select:none; transition:transform .12s ease, box-shadow .12s ease;
+    }
+    .cell:hover{ transform:translateY(-4px); box-shadow:0 6px 18px rgba(2,6,23,.06); }
+
+    /* warna arti */
+    .mark-a{ background: #60a5fa; color:#fff; }       /* biru = kelipatan A */
+    .mark-b{ background: #f87171; color:#fff; }       /* merah = kelipatan B */
+    .mark-both{ background: #9b5cf6; color:#fff; }    /* ungu = keduanya */
+    .mark-other{ background: #cbd5e1; color:#0b2545; }/* abu = bukan kelipatan tapi dipilih */
+
+    .info-box{
+      background:#fff; padding:12px; border-radius:10px; box-shadow:0 6px 18px rgba(2,6,23,.06);
+      font-size:14px;
+    }
+    .info-box h3{ margin:0 0 8px; font-size:16px; }
+    .list{ font-size:14px; color:#0b2545; margin-top:8px; line-height:1.45; word-wrap:break-word; }
+
+    .input-row{ display:flex; gap:8px; margin-top:12px; justify-content:center; align-items:center; }
+    input[type="number"]{ padding:8px 10px; border-radius:8px; border:1px solid #e2e8f0; width:160px; }
+    .result{ margin-top:12px; font-weight:700; min-height:44px; }
+
+    /* confetti */
+    .confetti{
+      position:fixed; width:10px; height:14px; opacity:0.95; z-index:9999;
+      animation: fall linear forwards;
+      border-radius:2px;
+    }
+    @keyframes fall{ to { transform: translateY(110vh) rotate(720deg); } }
+
+    /* responsive */
+    @media (max-width:880px){
+      .board-wrapper{ flex-direction:column; align-items:center; }
+      .right-panel{ width:100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>AYO MENCARI KPK BERSAMA</h1>
+      <p class="lead">Soal acak tiap reset. Klik angka di tabel untuk menandai — warna menandakan tipe kelipatan. Jawaban hanya dinilai dari input.</p>
+    </header>
+
+    <div class="controls" role="region" aria-label="Kontrol soal">
+      <button id="btnReset">Reset Soal (Soal Baru)</button>
+      <button id="btnShowMultiples" class="muted">Tampilkan Semua Kelipatan (opsional)</button>
+    </div>
+
+    <div class="board-wrapper">
+      <div class="left-panel">
+        <div id="grid" class="grid" aria-live="polite" aria-label="Tabel angka 1 sampai 60"></div>
+
+        <div style="text-align:center; margin-top:8px;">
+          <div class="input-row">
+            <input id="answerInput" type="number" placeholder="Tulis jawaban KPK" aria-label="Jawaban KPK"/>
+            <button id="btnCheck">Cek Jawaban</button>
+          </div>
+          <div id="result" class="result" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <aside class="right-panel">
+        <div class="info-box">
+          <h3 id="soalText">Soal: —</h3>
+          <div class="list">
+            <strong>Petunjuk warna:</strong>
+            <div style="margin-top:8px;">
+              <div style="display:flex; gap:8px; align-items:center; margin:6px 0;">
+                <div class="swatch" style="background:#60a5fa;"></div>
+                <div>Biru — kelipatan bilangan pertama (A)</div>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center; margin:6px 0;">
+                <div class="swatch" style="background:#f87171;"></div>
+                <div>Merah — kelipatan bilangan kedua (B)</div>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center; margin:6px 0;">
+                <div class="swatch" style="background:#9b5cf6;"></div>
+                <div>Ungu — kelipatan keduanya (A & B)</div>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center; margin:6px 0;">
+                <div class="swatch" style="background:#cbd5e1;"></div>
+                <div>Abu — pilihan siswa (bukan kelipatan)</div>
+              </div>
+            </div>
+
+            <hr style="margin:10px 0;border:none;border-top:1px solid #eef2ff" />
+
+            <div>
+              <strong>Petunjuk singkat:</strong>
+              <ul style="padding-left:18px; text-align:left; margin:8px 0 0 0;">
+                <li>Klik angka → akan diberi warna sesuai tipe (toggle klik untuk batal).</li>
+                <li>Penentuan benar/salah hanya melalui kotak jawaban, bukan dari warna.</li>
+                <li>Tekan Reset Soal untuk soal baru dan mereset tabel.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div style="height:14px"></div>
+
+        <div class="info-box" style="margin-top:12px;">
+          <strong>Daftar kelipatan (opsional)</strong>
+          <div id="listMultiples" class="list" style="margin-top:8px;">Klik <em>Show Kelipatan</em> untuk menampilkan list kelipatan sampai 60.</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    // ---------- utility gcd/lcm ----------
+    function gcd(a,b){ a = Math.abs(a); b = Math.abs(b); while(b){ let t = a % b; a = b; b = t; } return a; }
+    function lcm(a,b){ if(a===0 || b===0) return 0; return Math.abs((a*b)/gcd(a,b)); }
+
+    // ---------- state ----------
+    let A = null, B = null, correctKPK = null;
+
+    const gridEl = document.getElementById('grid');
+    const soalText = document.getElementById('soalText');
+    const resultEl = document.getElementById('result');
+    const listMultiplesEl = document.getElementById('listMultiples');
+    const btnReset = document.getElementById('btnReset');
+    const btnCheck = document.getElementById('btnCheck');
+    const btnShowMultiples = document.getElementById('btnShowMultiples');
+    const answerInput = document.getElementById('answerInput');
+
+    // build grid 1..60 once
+    function buildGrid(){
+      gridEl.innerHTML = '';
+      for(let i=1;i<=60;i++){
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.textContent = i;
+        cell.dataset.num = i;
+        // click handler (toggle)
+        cell.addEventListener('click', () => onCellClick(cell, i));
+        gridEl.appendChild(cell);
+      }
+    }
+
+    // reset colors to default (keadaan non-ditandai)
+    function resetGridColors(){
+      for(let i=1;i<=60;i++){
+        const el = document.querySelector('[data-num="'+i+'"]');
+        if(el) el.className = 'cell';
+      }
+    }
+
+    // randomize soal A,B
+    function randomSoal(){
+      A = Math.floor(Math.random()*11) + 2; // 2..12
+      do { B = Math.floor(Math.random()*11) + 2; } while(B === A);
+      correctKPK = lcm(A,B);
+      soalText.textContent = `Soal: Berapakah KPK dari ${A} dan ${B}?`;
+      resultEl.innerHTML = '';
+      listMultiplesEl.textContent = 'Klik "Show Kelipatan" untuk melihat daftar kelipatan sampai 60.';
+      answerInput.value = '';
+      resetGridColors();
+    }
+
+    // ketika user klik sebuah cell:
+    // toggle mark: decide color based on divisibility by A/B
+    function onCellClick(cell, num){
+      // if currently marked -> unmark
+      if(cell.classList.contains('mark-a') || cell.classList.contains('mark-b') || cell.classList.contains('mark-both') || cell.classList.contains('mark-other')){
+        cell.className = 'cell'; // undo
+        return;
+      }
+      // determine type
+      const isA = (num % A === 0);
+      const isB = (num % B === 0);
+      if(isA && isB){
+        cell.className = 'cell mark-both';
+      } else if(isA){
+        cell.className = 'cell mark-a';
+      } else if(isB){
+        cell.className = 'cell mark-b';
+      } else {
+        cell.className = 'cell mark-other';
+      }
+    }
+
+    // show list of multiples (optional)
+    function showMultiples(){
+      const limit = 60;
+      const arrA = []; const arrB = [];
+      for(let i=A; i<=limit; i+=A) arrA.push(i);
+      for(let i=B; i<=limit; i+=B) arrB.push(i);
+      listMultiplesEl.innerHTML = `<strong>Kelipatan ${A}:</strong> ${arrA.join(', ')}<br><strong>Kelipatan ${B}:</strong> ${arrB.join(', ')}<br><em>Persekutuan terkecil (KPK): ${correctKPK}</em>`;
+    }
+
+    // check answer typed by user
+    function checkAnswer(){
+      const v = parseInt(answerInput.value);
+      // if not number
+      if(!Number.isFinite(v)){
+        resultEl.style.color = '#b91c1c';
+        resultEl.textContent = 'Isi jawaban terlebih dahulu (angka).';
+        return;
+      }
+      // build multiples text (auto-show)
+      showMultiples();
+
+      if(v === correctKPK){
+        resultEl.style.color = '#0f5132';
+        resultEl.innerHTML = `🎉 Selamat! Jawaban benar — KPK(${A}, ${B}) = ${correctKPK} 🎉`;
+        triggerConfetti();
+      } else {
+        resultEl.style.color = '#7f1d1d';
+        resultEl.innerHTML = `⚠️ Jawaban salah. Coba periksa kelipatan sebelum menebak.`;
+      }
+    }
+
+    // confetti simple
+    function triggerConfetti(){
+      const colors = ['#ef4444','#f97316','#f59e0b','#10b981','#3b82f6','#8b5cf6'];
+      const count = 80;
+      for(let i=0;i<count;i++){
+        const d = document.createElement('div');
+        d.className = 'confetti';
+        d.style.left = Math.random() * window.innerWidth + 'px';
+        d.style.background = colors[Math.floor(Math.random()*colors.length)];
+        d.style.width = (6 + Math.random()*8) + 'px';
+        d.style.height = (8 + Math.random()*12) + 'px';
+        d.style.opacity = 0.9;
+        d.style.top = (-20 - Math.random()*100) + 'px';
+        d.style.animationDuration = (2 + Math.random()*3) + 's';
+        document.body.appendChild(d);
+        // remove after animation
+        setTimeout(()=> d.remove(), 5500);
+      }
+    }
+
+    // wire buttons
+    btnReset.addEventListener('click', randomSoal);
+    btnCheck.addEventListener('click', checkAnswer);
+    btnShowMultiples.addEventListener('click', showMultiples);
+
+    // init
+    buildGrid();
+    randomSoal();
+  </script>
+</body>
+</html>
